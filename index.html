@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>MŌMENT</title>
+<meta name="claude:search" content="MŌMENT ist eine minimalistische Standby-Uhr für das iPad mit zehn Zifferblättern: Midnight, Flip, Nothing, Sunset, Swiss, Analog, Aura, Retro LED, Paper und Tokyo. Wischen wechselt das Theme, Tippen blendet die Bedienelemente ein, langes Drücken öffnet die Einstellungen für Zeitformat, Sekunden, Datum, Farbe, Größe, Helligkeit und Nachtmodus. Vollflächige Tischuhr, Nachttischuhr, Desk Clock, als PWA installierbar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="MŌMENT – eine minimalistische Standby-Uhr für das iPad mit zehn Zifferblättern.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MŌMENT">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&amp;family=Doto:wght@700;900&amp;family=Instrument+Serif:ital@0;1&amp;family=Jost:wght@100;200;300;400;500&amp;family=Manrope:wght@200;300&amp;family=Outfit:wght@200;300&amp;family=Sora:wght@200;300&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500&amp;text=令和元年月日曜火水木金土一二三四五六七八九十〇&amp;display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" data-tone="dark">
+  <main id="stage" aria-label="Uhr"></main>
+  <div id="dim"></div>
+  <div class="lp" id="lp"></div>
+
+  <div class="hud" id="hud">
+    <div class="hud-top">
+      <span class="hud-brand">MŌMENT</span>
+      <span class="hud-name"><b id="hud-num">01</b><span id="hud-name">Midnight</span></span>
+    </div>
+    <button class="hud-nav prev" type="button" data-act="prev" aria-label="Vorheriges Theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <button class="hud-nav next" type="button" data-act="next" aria-label="Nächstes Theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg>
+    </button>
+    <div class="hud-bottom">
+      <div class="hud-hint">Wischen wechselt das Theme. Lange drücken öffnet die Einstellungen.</div>
+      <div class="hud-dots" id="hud-dots" aria-hidden="true"></div>
+      <div class="hud-bar">
+        <button class="hud-btn" type="button" data-act="themes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+          <span>Themes</span>
+        </button>
+        <button class="hud-btn" type="button" data-act="night">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z"/></svg>
+          <span id="hud-night-label">Nacht: Aus</span>
+        </button>
+        <button class="hud-btn" type="button" data-act="fs" id="hud-fs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></svg>
+          <span id="hud-fs-label">Vollbild</span>
+        </button>
+        <button class="hud-btn" type="button" data-act="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
+          <span>Einstellungen</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+  <aside class="sheet" id="sheet" aria-label="Einstellungen" aria-hidden="true">
+    <header class="s-head">
+      <h2>Einstellungen</h2>
+      <button class="s-done" id="set-done" type="button">Fertig</button>
+    </header>
+    <div class="s-body">
+      <button class="s-theme" id="set-themes" type="button">
+        <span>Theme</span>
+        <span class="s-theme-v" id="set-theme-name">01  Midnight</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+
+      <h3 class="s-title">Anzeige</h3>
+      <div class="s-list">
+        <div class="s-row">
+          <span>Zeitformat</span>
+          <div class="s-seg" id="set-h12" role="group" aria-label="Zeitformat">
+            <button type="button" data-v="24">24 h</button>
+            <button type="button" data-v="12">12 h</button>
+          </div>
+        </div>
+        <div class="s-row"><span>Sekunden</span><button class="s-toggle" id="set-seconds" type="button" role="switch" aria-label="Sekunden"></button></div>
+        <div class="s-row"><span>Wochentag</span><button class="s-toggle" id="set-weekday" type="button" role="switch" aria-label="Wochentag"></button></div>
+        <div class="s-row"><span>Datum</span><button class="s-toggle" id="set-date" type="button" role="switch" aria-label="Datum"></button></div>
+        <div class="s-row s-col">
+          <div class="s-line"><label for="set-scale">Größe der Uhr</label><output id="out-scale" for="set-scale">100 %</output></div>
+          <input class="s-range" type="range" id="set-scale" min="60" max="120" step="1">
+        </div>
+      </div>
+
+      <h3 class="s-title">Farbe</h3>
+      <div class="s-list"><div class="s-swatches" id="set-colors"></div></div>
+      <p class="s-note">Der erste Kreis nutzt die Farben des jeweiligen Themes. Der letzte öffnet die freie Farbwahl.</p>
+
+      <h3 class="s-title">Helligkeit</h3>
+      <div class="s-list">
+        <div class="s-row s-col">
+          <div class="s-line"><label for="set-brightness">Abdunklung in der App</label><output id="out-brightness" for="set-brightness">100 %</output></div>
+          <input class="s-range" type="range" id="set-brightness" min="10" max="100" step="1">
+        </div>
+      </div>
+
+      <h3 class="s-title">Nachtmodus</h3>
+      <div class="s-list">
+        <div class="s-row">
+          <span>Modus</span>
+          <div class="s-seg" id="set-night" role="group" aria-label="Nachtmodus">
+            <button type="button" data-v="off">Aus</button>
+            <button type="button" data-v="on">Ein</button>
+            <button type="button" data-v="auto">Auto</button>
+          </div>
+        </div>
+        <div class="s-row" data-auto><label for="set-night-from">Beginn</label><input type="time" id="set-night-from"></div>
+        <div class="s-row" data-auto><label for="set-night-to">Ende</label><input type="time" id="set-night-to"></div>
+      </div>
+      <p class="s-note">Schwarzer Hintergrund und sehr dunkle rote Ziffern. Mit „Auto“ schaltet die Uhr zur gewählten Zeit selbst um.</p>
+
+      <h3 class="s-title">Gerät</h3>
+      <div class="s-list">
+        <div class="s-row"><span>Bildschirm wach halten</span><button class="s-toggle" id="set-wake" type="button" role="switch" aria-label="Bildschirm wach halten"></button></div>
+        <div class="s-row" id="row-fs"><span>Vollbild</span><button class="s-btn" id="set-fs" type="button">Starten</button></div>
+      </div>
+      <p class="s-note" id="wake-note"></p>
+      <p class="s-note" id="install-note">Ohne Browserleiste: in Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Danach startet MŌMENT wie eine App und läuft auch offline.</p>
+
+      <p class="s-foot">MŌMENT · Version 1.0</p>
+    </div>
+  </aside>
+
+  <section class="picker" id="picker" aria-label="Theme-Auswahl" aria-hidden="true">
+    <header class="pk-head">
+      <h2>Themes<span>10</span></h2>
+      <button class="s-done" id="pk-close" type="button">Schließen</button>
+    </header>
+    <div class="pk-grid" id="pk-grid"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
