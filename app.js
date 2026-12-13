@@ -15,6 +15,19 @@
   const pad2 = n => (n < 10 ? '0' : '') + n;
   const setText = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
+  /* Safari vor 14.1 kennt kein gap in Flexbox: erkennen und per CSS-Klasse ausgleichen. */
+  const noFlexGap = (() => {
+    const f = document.createElement('div');
+    f.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+    f.appendChild(document.createElement('div'));
+    f.appendChild(document.createElement('div'));
+    document.body.appendChild(f);
+    const missing = f.scrollHeight !== 1;
+    document.body.removeChild(f);
+    if (missing) document.documentElement.classList.add('no-flexgap');
+    return missing;
+  })();
+
   const THEMES = [
     { id: 'midnight', name: 'Midnight', bg: '#000000', tone: 'dark' },
     { id: 'flip', name: 'Flip', bg: '#0a0a0b', tone: 'dark' },
@@ -521,6 +534,12 @@
     return f;
   }
 
+  if (!('ResizeObserver' in window)) {
+    const remeasure = () => live.forEach(measure);
+    window.addEventListener('resize', remeasure);
+    window.addEventListener('orientationchange', () => setTimeout(remeasure, 300));
+  }
+
   const inRange = (now, from, to) => {
     const p = s => { const a = String(s).split(':'); return (+a[0] || 0) * 60 + (+a[1] || 0); };
     const n = now.getHours() * 60 + now.getMinutes(), a = p(from), b = p(to);
@@ -641,38 +660,35 @@
   let ptr = null;
   const hideLP = () => lp.classList.remove('on');
 
-  stage.addEventListener('pointerdown', e => {
-    if (e.button || ptr) return;
+  const gDown = (id, x, y) => {
+    if (ptr) return;
     flush();
-    ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: '', lx: e.clientX, lt: performance.now(), vx: 0, timer: 0 };
-    try { stage.setPointerCapture(e.pointerId); } catch (_) { /* nicht kritisch */ }
-    lp.style.left = e.clientX + 'px';
-    lp.style.top = e.clientY + 'px';
+    ptr = { id, x, y, mode: '', lx: x, lt: performance.now(), vx: 0, timer: 0 };
+    lp.style.left = x + 'px';
+    lp.style.top = y + 'px';
     lp.classList.remove('on'); void lp.offsetWidth; lp.classList.add('on');
     ptr.timer = setTimeout(() => {
       if (ptr && !ptr.mode) { ptr.mode = 'long'; hideLP(); openSettings(); }
     }, 600);
     acquireWake();
-  });
-
-  stage.addEventListener('pointermove', e => {
-    if (!ptr || e.pointerId !== ptr.id) return;
-    const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  };
+  const gMove = (id, x, y) => {
+    if (!ptr || id !== ptr.id) return;
+    const dx = x - ptr.x, dy = y - ptr.y;
     if (!ptr.mode && Math.hypot(dx, dy) > 10) {
       clearTimeout(ptr.timer); hideLP();
       ptr.mode = Math.abs(dx) > Math.abs(dy) ? 'drag' : 'void';
     }
     if (ptr.mode !== 'drag') return;
     const now = performance.now();
-    if (now > ptr.lt) { ptr.vx = (e.clientX - ptr.lx) / (now - ptr.lt); ptr.lx = e.clientX; ptr.lt = now; }
+    if (now > ptr.lt) { ptr.vx = (x - ptr.lx) / (now - ptr.lt); ptr.lx = x; ptr.lt = now; }
     if (dx === 0) return;
     const dir = dx < 0 ? 1 : -1;
     if (!trans || trans.dir !== dir) { if (trans) settle(); begin(dir); }
     setProgress(Math.min(1, Math.abs(dx) / (stage.clientWidth * 0.55)));
-  });
-
-  const endPtr = (e, cancelled) => {
-    if (!ptr || e.pointerId !== ptr.id) return;
+  };
+  const gUp = (id, cancelled) => {
+    if (!ptr || id !== ptr.id) return;
     clearTimeout(ptr.timer); hideLP();
     const mode = ptr.mode, vx = ptr.vx;
     ptr = null;
@@ -683,8 +699,35 @@
       if (hud.classList.contains('on')) hideHUD(); else showHUD();
     }
   };
-  stage.addEventListener('pointerup', e => endPtr(e, false));
-  stage.addEventListener('pointercancel', e => endPtr(e, true));
+
+  if (window.PointerEvent) {
+    stage.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      try { stage.setPointerCapture(e.pointerId); } catch (_) { /* nicht kritisch */ }
+      gDown(e.pointerId, e.clientX, e.clientY);
+    });
+    stage.addEventListener('pointermove', e => gMove(e.pointerId, e.clientX, e.clientY));
+    stage.addEventListener('pointerup', e => gUp(e.pointerId, false));
+    stage.addEventListener('pointercancel', e => gUp(e.pointerId, true));
+  } else {
+    /* iPadOS 12 und älter: Touch-Ereignisse statt Pointer-Ereignissen. */
+    const touchOf = e => { for (let i = 0; i < e.changedTouches.length; i++) { if (ptr && e.changedTouches[i].identifier === ptr.id) return e.changedTouches[i]; } return null; };
+    stage.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      gDown(t.identifier, t.clientX, t.clientY);
+    }, { passive: false });
+    stage.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const t = touchOf(e);
+      if (t) gMove(t.identifier, t.clientX, t.clientY);
+    }, { passive: false });
+    stage.addEventListener('touchend', e => { e.preventDefault(); const t = touchOf(e); if (t) gUp(t.identifier, false); }, { passive: false });
+    stage.addEventListener('touchcancel', e => { const t = touchOf(e); if (t) gUp(t.identifier, true); });
+    stage.addEventListener('mousedown', e => { if (!e.button) gDown('mouse', e.clientX, e.clientY); });
+    window.addEventListener('mousemove', e => gMove('mouse', e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => gUp('mouse', false));
+  }
   document.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
@@ -832,10 +875,12 @@
   let pickerFaces = [];
 
   function layoutPicker() {
-    const W = grid.clientWidth, Ht = grid.clientHeight;
+    const Ht = grid.clientHeight;
+    let W = grid.clientWidth;
     const ar = stage.clientWidth / Math.max(1, stage.clientHeight);
     const n = THEMES.length, cap = 34;
     const gap = Math.round(Math.max(14, Math.min(26, W * 0.022)));
+    if (noFlexGap) W -= gap;
     let best = null;
     for (let c = 2; c <= 6; c++) {
       const tw = Math.floor((W - gap * (c - 1)) / c);
@@ -948,7 +993,18 @@
     save();
   }
 
+  window.__momentReady = true;
+
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    /* Übernimmt eine neue Version die Seite, einmal neu laden, damit sie sofort sichtbar ist. */
+    if (navigator.serviceWorker.controller) {
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+    }
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in eingebetteter Vorschau */ }); });
   }
 })();

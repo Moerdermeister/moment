@@ -1,5 +1,5 @@
 /* MŌMENT – Service Worker: App-Dateien und Schriften für den Offline-Betrieb. */
-const VERSION = 'moment-v1.0.0';
+const VERSION = 'moment-v1.0.1';
 const CORE = [
   './',
   'index.html',

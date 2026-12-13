@@ -129,7 +129,7 @@
       <p class="s-note" id="wake-note"></p>
       <p class="s-note" id="install-note">Ohne Browserleiste: in Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Danach startet MŌMENT wie eine App und läuft auch offline.</p>
 
-      <p class="s-foot">MŌMENT · Version 1.0</p>
+      <p class="s-foot">MŌMENT · Version 1.0.1</p>
     </div>
   </aside>
 
@@ -143,6 +143,20 @@
 
   <div class="toast" id="toast" role="status"></div>
 </div>
+<script>
+/* Zeigt einen Startfehler an, statt einen leeren Bildschirm zu hinterlassen. */
+window.addEventListener('error', function (e) {
+  if (window.__momentReady) return;
+  var b = document.getElementById('boot-error');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'boot-error';
+    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:99;padding:14px 16px;border-radius:14px;background:#1c1c1e;color:#f5f5f7;font:14px/1.4 -apple-system,Helvetica,Arial,sans-serif';
+    document.body.appendChild(b);
+  }
+  b.textContent = 'MŌMENT konnte nicht starten: ' + (e.message || 'unbekannter Fehler') + (e.lineno ? ' (Zeile ' + e.lineno + ')' : '');
+});
+</script>
 <script src="app.js"></script>
 </body>
 </html>
